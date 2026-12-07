@@ -1,0 +1,58 @@
+suite: healthchecks-ping-proxy Deployment, Service, and ConfigMap
+tests:
+  - it: renders Deployment with expected pod spec
+    template: healthchecks-ping-proxy-deployment.yaml
+    asserts:
+      - equal:
+          path: metadata.namespace
+          value: monitoring
+      - equal:
+          path: spec.replicas
+          value: 1
+      - equal:
+          path: spec.selector.matchLabels.app
+          value: healthchecks-ping-proxy
+      - equal:
+          path: spec.template.spec.containers[0].ports[0].containerPort
+          value: 9095
+      - equal:
+          path: spec.template.spec.containers[0].env[0].valueFrom.secretKeyRef.name
+          value: healthchecks-ping
+      - equal:
+          path: spec.template.spec.containers[0].env[0].valueFrom.secretKeyRef.key
+          value: PING_URL
+      - equal:
+          path: spec.template.spec.volumes[0].configMap.name
+          value: healthchecks-ping-proxy-template
+      - equal:
+          path: spec.template.spec.containers[0].volumeMounts[0].mountPath
+          value: /etc/nginx/templates
+
+  - it: renders Service with expected selector and ports
+    template: healthchecks-ping-proxy-service.yaml
+    asserts:
+      - equal:
+          path: metadata.namespace
+          value: monitoring
+      - equal:
+          path: spec.selector.app
+          value: healthchecks-ping-proxy
+      - equal:
+          path: spec.ports[0].port
+          value: 9095
+      - equal:
+          path: spec.ports[0].targetPort
+          value: 9095
+
+  - it: renders healthchecks-ping-proxy-template ConfigMap with an nginx envsubst template
+    template: healthchecks-ping-proxy-configmap.yaml
+    asserts:
+      - equal:
+          path: metadata.namespace
+          value: monitoring
+      - matchRegex:
+          path: data["default.conf.template"]
+          pattern: 'listen 9095;'
+      - matchRegex:
+          path: data["default.conf.template"]
+          pattern: 'proxy_pass \$PING_URL;'
