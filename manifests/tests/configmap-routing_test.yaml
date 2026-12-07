@@ -1,0 +1,21 @@
+suite: alertmanager-config routing
+tests:
+  - it: routes PiNodeExporterDown alerts to the discord-downtime receiver
+    template: configmap.yaml
+    asserts:
+      - matchRegex:
+          path: data["alertmanager.yml"]
+          pattern: '- receiver: discord-downtime\n\s*matchers:\n\s*- alertname = "PiNodeExporterDown"'
+      - matchRegex:
+          path: data["alertmanager.yml"]
+          pattern: '- name: discord-downtime\n\s*webhook_configs:\n\s*- url: ''http://alertmanager-discord-downtime-proxy\.monitoring\.svc:9094''\n\s*send_resolved: true'
+
+  - it: routes Watchdog alerts to the healthchecks receiver with a short repeat_interval
+    template: configmap.yaml
+    asserts:
+      - matchRegex:
+          path: data["alertmanager.yml"]
+          pattern: '- receiver: healthchecks\n\s*matchers:\n\s*- alertname = "Watchdog"\n\s*repeat_interval: 5m'
+      - matchRegex:
+          path: data["alertmanager.yml"]
+          pattern: '- name: healthchecks\n\s*webhook_configs:\n\s*- url: ''http://healthchecks-ping-proxy\.monitoring\.svc:9095''\n\s*send_resolved: false'
